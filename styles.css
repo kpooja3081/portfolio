@@ -926,6 +926,10 @@ input, textarea {
     gap: var(--spacing-md);
 }
 
+.credentials-column > .credential-card + .credential-card {
+    margin-top: 16px;
+}
+
 /* ================================
    Contact Section
    ================================ */
