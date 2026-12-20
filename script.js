@@ -164,13 +164,16 @@ function initScrollAnimations() {
 }
 
 // ================================
-// Contact Form (Direct mailto: — no third-party service needed)
+// Contact Form (Web3Forms: delivers messages straight to the inbox)
 // ================================
+// Public access key from https://web3forms.com (safe to expose in client code)
+const WEB3FORMS_ACCESS_KEY = 'b03fee56-ef14-49d4-9d9f-bd195669814d';
+
 function initContactForm() {
     const form = document.getElementById('contactForm');
     const sendBtn = document.getElementById('sendMessageBtn');
 
-    sendBtn.addEventListener('click', (e) => {
+    sendBtn.addEventListener('click', async (e) => {
         e.preventDefault();
 
         const name = form.querySelector('#name').value.trim();
@@ -189,28 +192,39 @@ function initContactForm() {
             return;
         }
 
-        // Build mailto link with pre-filled subject and body
-        const subject = encodeURIComponent(`Portfolio Contact from ${name}`);
-        const body = encodeURIComponent(
-            `Hi Pooja,\n\n` +
-            `You have a new message from your portfolio website.\n\n` +
-            `Name: ${name}\n` +
-            `Email: ${email}\n\n` +
-            `Message:\n${message}\n`
-        );
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
 
-        const mailtoLink = `mailto:kpooja3081@gmail.com?subject=${subject}&body=${body}`;
+        try {
+            const response = await fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    access_key: WEB3FORMS_ACCESS_KEY,
+                    subject: `Portfolio Contact from ${name}`,
+                    name,
+                    email,
+                    message
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Submission failed');
+            }
 
-        // Open mailto link
-        window.location.href = mailtoLink;
-
-        // Show success notification
-        showNotification('Opening your email client... Send the email to reach me! 📧', 'success');
-
-        // Reset form after a short delay
-        setTimeout(() => {
+            showNotification('Message sent! I\'ll get back to you soon.', 'success');
             form.reset();
-        }, 1000);
+        } catch (error) {
+            // Keep the visitor's text so they can retry or copy it
+            console.error('Contact form error:', error);
+            showNotification('Message not sent. Please try again, or use the email address on this page.', 'error');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send Message';
+        }
     });
 }
 
